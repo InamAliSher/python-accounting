@@ -4,6 +4,7 @@
 
 self
 reports
+ifrs_mapping
 examples
 ```
 

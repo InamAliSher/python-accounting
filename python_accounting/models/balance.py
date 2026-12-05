@@ -26,6 +26,7 @@ from python_accounting.exceptions import (
     InvalidBalanceTransactionError,
     NegativeValueError,
     InvalidBalanceDateError,
+    FloatAmountError,
 )
 from python_accounting.config import amount_decimal
 from python_accounting.mixins import IsolatingMixin, ClearingMixin
@@ -115,7 +116,8 @@ class Balance(IsolatingMixin, ClearingMixin, Recyclable):
             dict: With a A summary of the debit and credit balances of the Accounts
             together with a list of the Accounts themselves.
                 - debits (Decimal): The total debit balance.
-                - credits (Decimal): The total credit balance.
+                - credits (Decimal): The total credit balance, returned as
+                    a positive total (L11).
                 - accounts (Decimal): Accounts constituting the opening trial balance.
 
         """
@@ -132,7 +134,10 @@ class Balance(IsolatingMixin, ClearingMixin, Recyclable):
                 if balance > 0:
                     balances["debits"] += balance
                 else:
-                    balances["credits"] += balance
+                    # L11: credits are returned as a positive total. The
+                    # opening balance itself is negative for a credit
+                    # balance, so it is subtracted, not added.
+                    balances["credits"] -= balance
         return balances
 
     def validate(self, session) -> None:
@@ -148,6 +153,7 @@ class Balance(IsolatingMixin, ClearingMixin, Recyclable):
             InvalidBalanceAccountError: If the Balance main Account is an Income Statement Account.
             InvalidBalanceTransactionError: If the Balance Transaction type is not one of the Balance Transaction types.
             InvalidBalanceDateError: If the Balance Transaction date is within its reporting period and the Entity does not allow mid year balances.
+            FloatAmountError: If the Balance amount is a float.
 
         Returns:
             None
@@ -156,6 +162,11 @@ class Balance(IsolatingMixin, ClearingMixin, Recyclable):
         from python_accounting.reports import (  # pylint: disable=import-outside-toplevel
             IncomeStatement,
         )
+
+        # L2: a float amount is rejected at the validation boundary,
+        # naming the field, rather than being coerced silently.
+        if isinstance(self.amount, float):
+            raise FloatAmountError(self.__class__.__name__, "amount")
 
         # A Balance belongs to the period it was entered in, whenever it is next saved
         if self.id is None:

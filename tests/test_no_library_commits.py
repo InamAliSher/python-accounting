@@ -114,8 +114,10 @@ def test_failed_compound_posting_leaves_nothing_committed(
         main_account_amount=25,
         compound=True,
     )
-    session.add(transaction)
-    session.commit()
+    # L6: the compound balance check runs even with no line items, so
+    # the entry cannot be committed before its line items exist. The
+    # line items are persisted first and attached to the entry before
+    # it is added to the session.
     lines = [
         LineItem(
             narration="Line one",
