@@ -22,6 +22,7 @@ from python_accounting.exceptions import (
     InvalidCategoryAccountTypeError,
     InvalidAccountTypeError,
     HangingTransactionsError,
+    MixedCurrencyError,
 )
 from python_accounting.utils.dates import get_dates
 
@@ -185,35 +186,48 @@ class Account(IsolatingMixin, Recyclable):
         """
         balances = {"opening": 0, "movement": 0, "closing": 0, "categories": {}}
         start_date, end_date, period_start, _ = get_dates(session, start_date, end_date)
+        currencies = set()
 
         for account in session.scalars(
-            select(Account).filter(Account.account_type.in_(account_types))
+            select(Account)
+            .filter(Account.account_type.in_(account_types))
+            # L5: explicit entity filter, so this query stays scoped to the
+            # session entity even when the global loader filter is off
+            # (ignore_isolation) or skipped for column/relationship loads.
+            .filter(Account.entity_id == session.entity.id)
         ).all():
             account.opening = account._balance_before(  # pylint: disable=protected-access
                 session, start_date, period_start
             )
             movement = account.balance_movement(session, start_date, end_date)
             account.closing = account.opening + movement if full_balance else movement
-            account.movement = movement * -1  # cashflow statement display
+            # L7: the movement is stored with its true accounting sign.
+            # The old code negated it here for the cashflow statement's
+            # display, baking a display sign into shared account state;
+            # the cashflow statement now applies that sign itself.
+            account.movement = movement
             if account.closing != 0 or account.movement != 0:
+                # M10: only the accounts actually summed can force a
+                # refusal; a zero-balance account in another currency does
+                # not block the report.
+                currencies.add(account.currency.code)
                 category_id, category_name = (
                     (0, Account.AccountType[account.account_type.name].value)
                     if account.category is None
                     else (account.category_id, account.category.name)
                 )
-                if (
-                    category_name
-                    in balances[  # pylint: disable=consider-iterating-dictionary
-                        "categories"  # pylint: disable=consider-iterating-dictionary
-                    ].keys()  # pylint: disable=consider-iterating-dictionary
-                ):
-                    balances["categories"][category_name]["total"] += account.closing
-                    balances["categories"][category_name]["accounts"].append(account)
+                # L7: key the grouping by category id, not by name, so two
+                # categories with the same name stay separate report lines.
+                # The name is kept in the value for display.
+                if category_id in balances["categories"]:
+                    balances["categories"][category_id]["total"] += account.closing
+                    balances["categories"][category_id]["accounts"].append(account)
                 else:
                     balances["categories"].update(
                         {
-                            category_name: {
+                            category_id: {
                                 "id": category_id,
+                                "name": category_name,
                                 "total": account.closing,
                                 "accounts": [account],
                             }
@@ -222,6 +236,10 @@ class Account(IsolatingMixin, Recyclable):
                 balances["opening"] += account.opening
                 balances["movement"] += account.movement
                 balances["closing"] += account.closing
+        # M10: refuse to sum accounts in different currencies. No
+        # conversion is attempted; conversion is propose-only (plan 12.2).
+        if len(currencies) > 1:
+            raise MixedCurrencyError(currencies)
         return balances
 
     def opening_balance(self, session, year: int = None) -> Decimal:
@@ -240,19 +258,25 @@ class Account(IsolatingMixin, Recyclable):
             Balance,
         )
 
-        period_id = (
-            ReportingPeriod.get_period(
+        # M8: the opening balance is every outstanding Balance dated on or
+        # before the start of the period, whatever Reporting Period the
+        # Balance was entered in. The old period-id restriction made a
+        # Balance entered in an earlier period invisible to later periods,
+        # so an outstanding amount survived across years only if it was
+        # re-entered in each period.
+        if year:
+            period = ReportingPeriod.get_period(
                 session, datetime(year, session.entity.year_start, 1, 0, 0, 0)
-            ).id
-            if year
-            else session.entity.reporting_period_id
-        )
+            )
+        else:
+            period = session.entity.reporting_period
+        period_start = period.interval()["start"]
         query = (
             session.query(
                 func.sum(Balance.amount).label("amount")  # pylint: disable=not-callable
             )
             .filter(Balance.currency_id == self.currency_id)
-            .filter(Balance.reporting_period_id == period_id)
+            .filter(Balance.transaction_date <= period_start)
             .filter(Balance.account_id == self.id)
             .filter(Balance.entity_id == self.entity_id)
         )
@@ -339,7 +363,7 @@ class Account(IsolatingMixin, Recyclable):
             raise InvalidAccountTypeError(
                 "Only Receivable and Payable Accounts can have a statement/schedule."
             )
-        start_date, end_date, period_start, period_id = get_dates(
+        start_date, end_date, period_start, _ = get_dates(
             session, start_date, end_date
         )
 
@@ -385,10 +409,14 @@ class Account(IsolatingMixin, Recyclable):
                     Transaction.transaction_type.in_(Assignment.clearables)
                 )
 
+                # M8: Balances are filtered by date, not by Reporting
+                # Period. A Balance dated after the end date is excluded,
+                # so no negative age can arise; a Balance entered in an
+                # earlier period is carried into this schedule.
                 balances = (
                     session.query(Balance)
                     .filter(Balance.account_id == self.id)
-                    .filter(Balance.reporting_period_id == period_id)
+                    .filter(Balance.transaction_date <= end_date)
                     .filter(Balance.entity_id == self.entity_id)
                     .order_by(Balance.transaction_date)
                 )

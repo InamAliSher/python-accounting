@@ -13,7 +13,7 @@ Represents a Tax that is applied to the Line Item of a Transaction.
 from decimal import Decimal
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import String, ForeignKey, func
-from sqlalchemy.types import DECIMAL
+from python_accounting.config import amount_decimal
 from python_accounting.mixins import IsolatingMixin
 from python_accounting.models import Recyclable, Account
 from python_accounting.exceptions import (
@@ -35,7 +35,7 @@ class Tax(IsolatingMixin, Recyclable):
     """(str): The label of the Tax."""
     code: Mapped[str] = mapped_column(String(5))
     """(str): A shorthand representation of the Tax."""
-    rate: Mapped[Decimal] = mapped_column(DECIMAL(precision=13, scale=4))
+    rate: Mapped[Decimal] = mapped_column(amount_decimal())
     """(Decimal): The percentage rate of the Tax."""
     account_id: Mapped[int] = mapped_column(ForeignKey("account.id"), nullable=True)
     """(int): The id of the Account model to which Tax amounts are posted."""

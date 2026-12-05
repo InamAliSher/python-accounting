@@ -14,7 +14,6 @@ from decimal import Decimal
 from enum import StrEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import String, ForeignKey, Enum, select
-from sqlalchemy.types import DECIMAL
 from python_accounting.models import (
     Recyclable,
     Account,
@@ -28,6 +27,7 @@ from python_accounting.exceptions import (
     NegativeValueError,
     InvalidBalanceDateError,
 )
+from python_accounting.config import amount_decimal
 from python_accounting.mixins import IsolatingMixin, ClearingMixin
 
 
@@ -61,7 +61,7 @@ class Balance(IsolatingMixin, ClearingMixin, Recyclable):
     """(str): The Transaction number of the Balance Transaction."""
     transaction_type: Mapped[StrEnum] = mapped_column(Enum(BalanceTransactions))
     """(TransactionType): The Transaction type of the Balance Transaction."""
-    amount: Mapped[Decimal] = mapped_column(DECIMAL(precision=13, scale=4))
+    amount: Mapped[Decimal] = mapped_column(amount_decimal())
     """(Decimal): The amount outstanding on the Balance Transaction."""
     balance_type: Mapped[StrEnum] = mapped_column(Enum(BalanceType))
     """(BalanceType): The side of the double entry to post the Balance amount."""
@@ -122,7 +122,10 @@ class Balance(IsolatingMixin, ClearingMixin, Recyclable):
         balances = {"debits": 0, "credits": 0, "accounts": []}
         year = session.entity.reporting_period.calendar_year if not year else year
 
-        for account in session.scalars(select(Account)).all():
+        # L5: explicit entity filter; see Account.section_balances.
+        for account in session.scalars(
+            select(Account).filter(Account.entity_id == session.entity.id)
+        ).all():
             balance = account.opening_balance(session, year)
             if balance != 0:
                 balances["accounts"].append(account)

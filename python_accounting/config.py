@@ -48,6 +48,16 @@ class Config:
             algorithm (str): The Algorithm to use for encoding the hashes. Defaults to 'sha256'.
         }
     """
+    precision: dict
+    """
+    Configuration for the precision of amount columns.
+    ::
+        {
+            precision (int): Total digits of amount columns. Defaults to 19.
+            scale (int): Digits after the decimal point. Defaults to 4.
+        }
+    The default DECIMAL(19, 4) holds up to 999,999,999,999,999.9999.
+    """
     dates: dict
     """
     Configuration for formatting dates in reports.
@@ -132,6 +142,17 @@ class Config:
         self.hashing["salt"] = salt
         self.hashing["algorithm"] = algorithm
 
+    def configure_precision(self, precision=19, scale=4) -> None:
+        """
+        Configures the precision of amount columns.
+
+        Args:
+            precision (int): Total digits of amount columns. Defaults to 19.
+            scale (int): Digits after the decimal point. Defaults to 4.
+        """
+        self.precision["precision"] = precision
+        self.precision["scale"] = scale
+
     def configure_dates(self, short="%Y-%m-%d", long="%d, %b %Y") -> None:
         """
         Configures dates.
@@ -149,3 +170,18 @@ default_configuration = os.path.join(
 )
 config = Config(config_file=default_configuration)
 """The default configuration"""
+
+
+def amount_decimal():
+    """
+    The DECIMAL type for money amount columns, from the configured precision
+    and scale (default DECIMAL(19, 4)). Model column definitions call this
+    at import time, so configure precision before importing the models.
+    A config file without a [precision] section falls back to the default.
+    """
+    from sqlalchemy.types import DECIMAL  # pylint: disable=import-outside-toplevel
+
+    precision = getattr(config, "precision", {}) or {}
+    return DECIMAL(
+        precision=precision.get("precision", 19), scale=precision.get("scale", 4)
+    )

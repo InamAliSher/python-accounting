@@ -8,6 +8,13 @@ ignore_isolation = false
 salt = "hashing salt"
 algorithm = "sha256"
 
+[precision]
+# Total digits and digits after the decimal point for amount columns.
+# DECIMAL(19, 4) holds up to 999,999,999,999,999.9999. Change these before
+# importing the models and reports; see python_accounting/config.py.
+precision = 19
+scale = 4
+
 [dates]
 short = "%Y-%m-%d"
 long = "%d, %b %Y"

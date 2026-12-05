@@ -14,6 +14,13 @@
 - The Ledger hash chain is now per-Entity: each Ledger records the id of the previous Ledger of the same Entity in a new `previous_hash_id` column, and the hash is computed from that Ledger's hash (or the configured salt for the first Ledger of an Entity). Only `sha256`, `sha384`, `sha512`, `sha3_256`, and `sha3_512` are accepted as hashing algorithms; any other configured algorithm raises a `ValueError` when a hash is computed.
 - `python_accounting.utils.ledger_verification.rehash_ledgers(session)`, a one-time rehash pass over existing Ledgers (see Upgrading).
 - `python_accounting.utils.ledger_verification.verify_ledger(session)`, a library-level verification walk over each Entity's Ledger hash chain. It returns one `LedgerMismatch` per bad Ledger — the Ledger id, the Entity, and the expected versus stored hash — and flags NULL hashes and broken predecessor links. An empty list means the chain verifies. Run it explicitly after a restore, before a close, or on a schedule; it is not run on every read or commit.
+- Amount column precision and scale are configurable: `[precision]` in
+  `config.toml` (`precision = 19`, `scale = 4` by default) and
+  `Config.configure_precision(precision, scale)`. The default is now
+  DECIMAL(19, 4), holding up to 999,999,999,999,999.9999, so amounts of
+  one billion or more can be stored (#46, #47). Configure precision
+  before importing the models and reports; column definitions read the
+  configuration at import time.
 
 ### Fixes
 
@@ -164,6 +171,18 @@
   by the rounding keep failing `is_secure`. The live MySQL proof
   of this DDL is PENDING-CODESPACE: it is verified after the merge
   in a GitHub Codespace against live MySQL, not by code read alone.
+- Amount columns widen from DECIMAL(13, 4) to DECIMAL(19, 4). Existing
+  values fit in the wider columns, so no data is lost, but `create_all`
+  does not alter existing tables. For MySQL/MariaDB run, for each table
+  below, `ALTER TABLE <table> MODIFY <column> DECIMAL(19, 4)`; for
+  PostgreSQL run `ALTER TABLE <table> ALTER COLUMN <column> TYPE
+  DECIMAL(19, 4)`:
+  `transaction.main_account_amount`, `balance.amount`, `ledger.amount`,
+  `line_item.quantity`, `line_item.amount`, `assignment.amount`,
+  `tax.rate`. (SQLite needs no change; new databases get the new type
+  from `create_all`.) The live MySQL/Postgres proof of this DDL is
+  PENDING-CODESPACE: it is verified after the merge in a GitHub
+  Codespace against live MySQL and Postgres, not by code read alone.
 - Ledger hashes: the hash input changed, so every stored hash is stale. After upgrading, run the rehash pass once and commit it:
   ```python
   from python_accounting.utils.ledger_verification import rehash_ledgers
