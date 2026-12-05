@@ -5,7 +5,10 @@ Python Accounting
 
 Python Accounting is a Double Entry Bookkeeping python library. 
 Unlike other similar libraries, Python Accounting focuses on the generation of Financial Reports
-compatible with both IFRS and GAAP standards. 
+whose shapes follow the presentation of IAS 1 (statement of financial position, profit or loss)
+and IAS 7 (cash flows classified as operating, investing, and financing); see
+`docs/ifrs_mapping.md` for the mapping and its gaps. That mapping is descriptive, not a claim
+of standards compliance. 
 
 The library is designed to be fully customizable, supports multiple Entities (Companies), Account 
 Categorization, Transaction assignment, Opening Balances and Taxation. Each Entity's Ledgers form a

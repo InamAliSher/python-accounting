@@ -36,7 +36,7 @@ class Account(IsolatingMixin, Recyclable):
 
     # Chart of Accounts types
     AccountType = account_type_enum
-    """(StrEnum): Account Types as defined by IFRS and GAAP."""
+    """(StrEnum): The account types used by the report sections."""
 
     # Account Types that can be used in Purchasing Transactions
     purchasables = [

@@ -95,7 +95,7 @@ class Config:
     Account Types, Codes and Financial Report section membership Configuration
     ::
         {
-            types (dict): The Account Types as defined by GAAP/IFRS:
+            types (dict): The Account Types used by the report sections:
             label (str): The human readable name of the Account Type.
             account_code (int): The starting point for the genaration of Account Codes for
             Accounts of the type.
@@ -107,7 +107,7 @@ class Config:
     Transaction Types, Number Prefixes and clearable/assignable Configuration
     ::
         {
-            types (`dict`): The Transaction Types as defined by GAAP/IFRS
+            types (`dict`): The Transaction Types used by the library
             label (`str`): The human readable name of the Transaction Type.
             transaction_no_prefix (`int`): The code to be inserted at the beginningof the
             Transaction's type's sequentially generated transaction number.

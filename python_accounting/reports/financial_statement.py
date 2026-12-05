@@ -6,7 +6,10 @@
 # the MIT License: https://www.opensource.org/licenses/mit-license.php
 
 """
-Represents an abstraction of a financial statement according to IFRS/GAAP.
+Represents an abstraction of a financial statement. The report shapes
+follow the presentation of IAS 1 and IAS 7 as mapped in
+docs/ifrs_mapping.md; that mapping is descriptive, not a claim of
+standards compliance.
 
 """
 from datetime import datetime
@@ -41,7 +44,7 @@ def check_single_currency(session: Session) -> None:
 # pylint: disable=too-many-instance-attributes
 class FinancialStatement:
     # pylint: disable=line-too-long
-    """This class is an abstract representation of a Financial Statement as defined by IFRS and GAAP."""
+    """This class is an abstract representation of a Financial Statement. The sections follow the presentation shapes mapped in docs/ifrs_mapping.md."""
 
     config: str
     """(str): The configuration section for the report."""
