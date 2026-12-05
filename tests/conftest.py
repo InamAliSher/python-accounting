@@ -1,21 +1,26 @@
+# tests/conftest.py
+# Copyright (C) 2024 - 2028 the PythonAccounting authors and contributors
+# <see AUTHORS file>
+#
+# This module is part of PythonAccounting and is released under
+# the MIT License: https://www.opensource.org/licenses/mit-license.php
+
+import os
 from datetime import datetime
 from decimal import Decimal
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy import select
 
 from python_accounting.models import (
     Account,
-    Balance,
     Base,
     Currency,
     Entity,
-    Ledger,
     LineItem,
     Tax,
 )
-from python_accounting.transactions import CashPurchase, CashSale
+from python_accounting.transactions import CashPurchase
 from python_accounting.database.session import get_session
 from python_accounting.config import config
 
@@ -47,8 +52,19 @@ def freeze_today(monkeypatch):
 
 @pytest.fixture
 def engine():
+    # A database URL in the environment overrides the configured one, so
+    # the same suite can run against a live MySQL or Postgres database
+    # (see the live-mysql and live-postgres CI jobs). Without it, the
+    # suite runs against the configured default, an in-memory SQLite
+    # database. The URL must point at a scratch database: when one is
+    # set, the tables are dropped and recreated for every test, matching
+    # the fresh-database-per-test behaviour the in-memory SQLite
+    # default gives.
     database = config.database
-    engine = create_engine(database["url"], echo=database["echo"])
+    url = os.environ.get("DATABASE_URL") or database["url"]
+    engine = create_engine(url, echo=database["echo"])
+    if os.environ.get("DATABASE_URL"):
+        Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     return engine
 
@@ -187,5 +203,3 @@ def tax_document(session, entity, currency):
         return document, control
 
     return create
-
-

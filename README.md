@@ -3,7 +3,7 @@ Python Accounting
 ==================
 [![Build Status](https://github.com/ekmungai/python-accounting/workflows/Python%20package/badge.svg)](https://github.com/ekmungai/python-accounting/actions)
 
-Python Accounting is the world's most comprehensive Double Entry Bookkeeping python library. 
+Python Accounting is a Double Entry Bookkeeping python library. 
 Unlike other similar libraries, Python Accounting focuses on the generation of Financial Reports
 compatible with both IFRS and GAAP standards. 
 
@@ -32,10 +32,26 @@ You can use [pip](https://pip.pypa.io/en/stable/) to install. The library requir
 pip install python-accounting
 ```
 
-The MySQL and PostgreSQL drivers are installed with the library and are built from source, so a compiler and the client libraries of both databases are needed first. On Debian and Ubuntu:
+SQLite works with no driver at all. For PostgreSQL or MySQL, install
+the matching extra instead:
 
 ```bash
-apt-get install gcc pkg-config python3-dev libpq-dev default-libmysqlclient-dev
+pip install "python-accounting[postgres]"
+pip install "python-accounting[mysql]"
+```
+
+The PostgreSQL and MySQL drivers are built from source, so a compiler
+and the client library of the database you use are needed first. On
+Debian and Ubuntu, for PostgreSQL:
+
+```bash
+apt-get install gcc pkg-config python3-dev libpq-dev
+```
+
+and for MySQL:
+
+```bash
+apt-get install gcc pkg-config python3-dev default-libmysqlclient-dev
 ```
 
 ## Usage
@@ -489,7 +505,7 @@ Name the driver in PostgreSQL URLs, as SQLAlchemy takes a plain `postgresql://` 
 - Postgres
 - Sqlite (testing)
 
-Continuous integration runs the tests on Sqlite only.
+Continuous integration runs the tests on SQLite, MySQL, and PostgreSQL.
 
 ## Changelog
 
