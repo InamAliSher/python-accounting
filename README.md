@@ -489,13 +489,25 @@ Cashbook Balance                      30.0000
 
 The defaults come from [config.toml](https://github.com/ekmungai/python-accounting/blob/main/config.toml). Override them through the `config` object before creating the engine and posting any Transactions, as the hashing settings apply to every Ledger record.
 
+> **Import order:** configure the `config` object before importing any models or reports. The library reads the single `config` object defined in `python_accounting/config.py` and has no reload or late-binding mechanism, so importing a model or a report first silently applies the defaults.
+
 ```python
 from python_accounting.config import config
 
-config.configure_database("postgresql+psycopg2://user:password@localhost/accounting")
-config.configure_hashing(salt="a secret salt", chain="entity")
+config.configure_database("sqlite://")
+
+from python_accounting.models import Entity  # import models and reports only after configuring
+```
+
+```python
+from python_accounting.config import config
+
+config.configure_database("postgresql+psycopg2://example-user:example-password@example.invalid/accounting")
+config.configure_hashing(salt="EXAMPLE-SALT-0123456789abcdef0123456789abcdef0123456789abcdef", chain="entity")
 config.configure_dates(long="%d %B %Y")
 ```
+
+Replace the salt in the example with your own random value before any real use; the value shown is an example only and must not be used as a real salt.
 
 `chain="entity"` links each Ledger record's hash to the previous Ledger record of the same Entity, so changing a record fails its own verification, and changing its hash also fails the verification of the next Ledger record of the Entity. Each link is checked on its own, so check every Transaction to find a change. The default, `"legacy"`, keeps the hashes of earlier versions; records verify only under the setting they were hashed with, so choose it before posting. With `entity`, posting locks the Entity's row until the session commits or rolls back, so sessions posting for the same Entity at once take turns, and each Ledger record links to the one before it. On MySQL and MariaDB the lock is taken before the first record of the Entity is inserted, not just before posting, so other sessions writing records of that Entity also wait until the session ends. Under PostgreSQL's `REPEATABLE READ` or `SERIALIZABLE`, the session that waited fails with a serialization error instead; roll back and post again. Two sessions recording Transactions of the same type for one Entity at once still get the same Transaction number, and the second fails (#58).
 
