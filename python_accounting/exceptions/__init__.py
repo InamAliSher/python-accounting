@@ -426,3 +426,20 @@ class MixedAssignmentError(AccountingExeption):
     def __init__(self, previous: str, current: str) -> None:
         self.message = f"A Transaction that has been {previous} cannot be {current}."
         super().__init__()
+
+
+class MixedCurrencyError(AccountingExeption):
+    """
+    Accounts in different currencies cannot be summed without conversion.
+
+    Args:
+        currencies (list): The currency codes that would have been summed.
+    """
+
+    def __init__(self, currencies) -> None:
+        self.message = (
+            "Cannot sum accounts in different currencies: "
+            + ", ".join(sorted(currencies))
+            + ". Convert the accounts to a single reporting currency first."
+        )
+        super().__init__()

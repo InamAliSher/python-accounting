@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from python_accounting.models import Ledger, LineItem, Transaction, Balance, Assignment, Tax
+from python_accounting.models import Ledger, LineItem, Transaction, Balance, Assignment
 
 SCRIPT = """
 from python_accounting.config import config
