@@ -489,13 +489,25 @@ Cashbook Balance                      30.0000
 
 The defaults come from [config.toml](https://github.com/ekmungai/python-accounting/blob/main/config.toml). Override them through the `config` object before creating the engine and posting any Transactions, as the hashing settings apply to every Ledger record.
 
+> **Import order:** configure the `config` object before importing any models or reports. The library reads the single `config` object defined in `python_accounting/config.py` and has no reload or late-binding mechanism, so importing a model or a report first silently applies the defaults.
+
 ```python
 from python_accounting.config import config
 
-config.configure_database("postgresql+psycopg2://user:password@localhost/accounting")
-config.configure_hashing(salt="a secret salt")
+config.configure_database("sqlite://")
+
+from python_accounting.models import Entity  # import models and reports only after configuring
+```
+
+```python
+from python_accounting.config import config
+
+config.configure_database("postgresql+psycopg2://example-user:example-password@example.invalid/accounting")
+config.configure_hashing(salt="EXAMPLE-SALT-0123456789abcdef0123456789abcdef0123456789abcdef")
 config.configure_dates(long="%d %B %Y")
 ```
+
+Replace the salt in the example with your own random value before any real use; the value shown is an example only and must not be used as a real salt.
 
 Name the driver in PostgreSQL URLs, as SQLAlchemy takes a plain `postgresql://` URL to mean psycopg 3 rather than the psycopg2 driver that the library installs.
 

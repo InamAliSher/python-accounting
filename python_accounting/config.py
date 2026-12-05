@@ -13,6 +13,18 @@ hashing and dates configurations. The library only reads the `config` object def
 more extensive custom configurations should change its attributes before the models and reports 
 are imported, rather than create another instance of the class.
 
+Import order matters: configure the `config` object before importing any models or reports. The
+library reads the single `config` object defined in `python_accounting/config.py` and has no reload
+or late-binding mechanism, so importing a model or a report first silently applies the defaults.
+
+```python
+from python_accounting.config import config
+
+config.configure_database("sqlite://")
+
+from python_accounting.models import Entity  # import models and reports only after configuring
+```
+
 """
 import os
 import pathlib
