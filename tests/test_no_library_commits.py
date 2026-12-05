@@ -150,7 +150,7 @@ def test_failed_compound_posting_leaves_nothing_committed(
         raise RuntimeError("simulated later failure")
     session.rollback()
 
-    assert _ledgers_for(session, transaction.id) == []
+    assert not _ledgers_for(session, transaction.id)
     assert not transaction.is_posted
 
 
@@ -170,10 +170,10 @@ def test_posting_does_not_commit_unrelated_pending_work(
     session.rollback()
 
     assert session.get(Account, pending.id) is None
-    assert _ledgers_for(session, document.id) == []
+    assert not _ledgers_for(session, document.id)
 
 
-def test_adding_an_entity_does_not_commit_the_session(
+def test_adding_an_entity_does_not_commit_the_session(  # pylint: disable=unused-argument
     session, engine, entity, currency
 ):
     """Adding a record in a new year no longer commits the session.
@@ -188,12 +188,9 @@ def test_adding_an_entity_does_not_commit_the_session(
     fresh.add(new_entity)
     fresh.rollback()
 
-    assert (
-        fresh.scalars(
-            select(Entity).where(Entity.name == "Fresh Entity")
-        ).all()
-        == []
-    )
+    assert not fresh.scalars(
+        select(Entity).where(Entity.name == "Fresh Entity")
+    ).all()
     fresh.close()
 
 
