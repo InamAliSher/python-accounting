@@ -11,7 +11,7 @@ accounting specific behavior. It also provides custom methods specific to accoun
 
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Mapped
 
@@ -65,7 +65,7 @@ class SessionOverridesMixin:
 
         if isinstance(instance, Entity) and instance.id == self.entity.id:
             raise SessionEntityError
-        instance.deleted_at = instance.updated_at = datetime.now()
+        instance.deleted_at = instance.updated_at = datetime.now(timezone.utc)
 
         self.add(
             Recycled(
@@ -94,7 +94,7 @@ class SessionOverridesMixin:
 
         recycled = instance.history[-1]
         instance.deleted_at = None
-        instance.updated_at = recycled.restored_at = datetime.now()
+        instance.updated_at = recycled.restored_at = datetime.now(timezone.utc)
         return True
 
     def destroy(self, instance) -> bool:
@@ -111,7 +111,7 @@ class SessionOverridesMixin:
 
         """
 
-        instance.destroyed_at = instance.updated_at = datetime.now()
+        instance.destroyed_at = instance.updated_at = datetime.now(timezone.utc)
 
         return True
 
